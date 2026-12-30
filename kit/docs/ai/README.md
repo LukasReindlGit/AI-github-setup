@@ -1,6 +1,7 @@
 # Working with Claude Code in this repo
 
 Entry point for agents: `CLAUDE.md`. Settings of the workflow: `.claude/workflow.json`.
+Writing rules for agents (ASD-STE100): [`WRITING.md`](WRITING.md).
 Installed from [AI-github-setup]({{KIT_URL}}); update it with `bootstrap.py --update` from there.
 
 ## The model in one picture

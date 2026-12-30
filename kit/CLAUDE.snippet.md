@@ -1,24 +1,44 @@
 ## Working on issues (AI-github-setup)
 
-- Work is tracked **only in GitHub issues**; the pinned backlog **#{{BACKLOG}}** is the priority list
-  (its order *is* the priority; `Now` before `Next`). New work → new issue from the template
-  (Goal / Acceptance criteria / Verification), a `P0`–`P3` label, and a line in the backlog.
-- **`/next [n]`** works the next eligible issue end to end (`.claude/skills/next/SKILL.md`).
+- Track work **only in GitHub issues**. The pinned backlog **#{{BACKLOG}}** is the priority list.
+  Its order *is* the priority, and `Now` comes before `Next`.
+- For new work, create an issue from the template (Goal / Acceptance criteria / Verification).
+  Add a `P0`–`P3` label and a line in the backlog.
+- **`/next [n]`** completes the next eligible issue (`.claude/skills/next/SKILL.md`).
   **`/logs`** reports on unattended batch runs.
-- **Never implement `needs-decision` issues**; they wait on a human decision.
-- Labels: `ai-in-progress` (claimed by a session), `ai-merged` (merged into `{{INTEGRATION}}`, waiting
-  for the human's push), `rework` (+ a human comment: send the result back; worked before everything
-  else), `model:sonnet|opus` (model the batch runner uses), `on-hold`, `tracking` (epic).
-- **Unattended:** `scripts/batch.py` runs `/next` repeatedly, one fresh session per issue
-  (`--dry-run` first; stop with `touch .batch/STOP`). Usage: `docs/ai/README.md`.
-- Settings of this workflow (branches, check command, triage): `.claude/workflow.json`.
+- **Never implement `needs-decision` issues.** They wait for a human decision.
+- Labels:
+  - `ai-in-progress`: a session works on the issue.
+  - `ai-merged`: the work is in `{{INTEGRATION}}` and waits for the push by the human.
+  - `rework`: the human sent the result back with a comment. Do this work first.
+  - `model:sonnet|opus`: the model that the batch runner uses.
+  - `on-hold`: parked. `tracking`: epic.
+- **Unattended:** `scripts/batch.py` runs `/next` again and again, with a new session for each issue.
+  Start with `--dry-run`. To stop, run `touch .batch/STOP`. See `docs/ai/README.md`.
+- The workflow settings (branches, check command, triage) are in `.claude/workflow.json`.
+
+## Writing (ASD-STE100)
+
+Write instructions, issues, commit messages, comments and reports in Simplified Technical English:
+
+- Use a maximum of 20 words in an instruction and 25 words in a descriptive sentence.
+- Give one instruction in each sentence. Put the condition first.
+- Use the imperative and the active voice. Use one word for one meaning.
+- Use "must" and "can". Do not use "should", "may" or "might".
+- Do not remove facts or real uncertainty to make text shorter.
+
+All rules and the relaxed level for READMEs: `docs/ai/WRITING.md`.
 
 ## Check command
 
-`{{CHECK}}` is what CI runs. Run it before every merge; never weaken a test to get green.
+CI runs `{{CHECK}}`. Run it before each merge. Never make a test weaker to get a pass.
 
-## Git rules (enforced by `.claude/hooks/guard_git.py`)
+## Git rules (`.claude/hooks/guard_git.py` enforces them)
 
-Work on `{{PREFIX}}<n>-<slug>` branches from `{{INTEGRATION}}`; merge back with `--no-ff` when the
-check is green. Never commit to or merge into {{PROTECTED_LIST}}, never rebase `{{INTEGRATION}}`,
-{{PUSH_RULE}} Details: `docs/GIT_WORKFLOW.md`.
+- Work on `{{PREFIX}}<n>-<slug>` branches that start from `{{INTEGRATION}}`.
+- When the check passes, merge the branch back with `--no-ff`.
+- Never commit to or merge into {{PROTECTED_LIST}}.
+- Never rebase `{{INTEGRATION}}`.
+- Push rule: {{PUSH_RULE}}
+
+Details: `docs/GIT_WORKFLOW.md`.

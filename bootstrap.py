@@ -12,6 +12,7 @@ What gets installed (see SETUP.md for the full picture and the questions to ask 
   kit-owned, refreshed by --update      project-owned, created once, never overwritten
   .claude/hooks/*                       .claude/workflow.json   (all settings)
   .claude/skills/{next,logs}/           scripts/check.sh        (the CI mirror, to be refined)
+  docs/ai/WRITING.md
   scripts/{batch.py,run-batch.sh,...}   .github/ISSUE_TEMPLATE/*
   .github/workflows/close-merged-...    docs/GIT_WORKFLOW.md, docs/ai/README.md
 
@@ -36,6 +37,7 @@ KIT_OWNED = [
     ".claude/hooks/format_on_edit.py",
     ".claude/skills/next/SKILL.md",
     ".claude/skills/logs/SKILL.md",
+    "docs/ai/WRITING.md",
     "scripts/batch.py",
     "scripts/alert_issue.py",
     "scripts/run-batch.sh",
@@ -199,8 +201,8 @@ def tokens(args, base, repo, cfg):
     else:
         push_rule = "**never push** (the human does)."
         push_bullet = (
-            "**push**. The human always does that; the agent leaves branches that go up with a "
-            "plain `git push -u origin <branch>`"
+            "**push** (only the human pushes, so leave branches that a plain "
+            "`git push -u origin <branch>` can send)"
         )
         push_note = ""
     return {
