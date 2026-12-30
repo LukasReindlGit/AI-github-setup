@@ -29,6 +29,7 @@ By hand: `python3 bootstrap.py --target /path/to/repo --create-labels --create-b
 | `guard_git.py` hook | blocks push, commits/merges on protected branches, rebase/reset/force on the integration branch, `--no-verify` |
 | `format_on_edit.py` hook | runs your formatter on every edited file |
 | `scripts/check.sh` | one command that mirrors CI |
+| `docs/ai/WRITING.md` | writing rules for agents, based on ASD-STE100 Simplified Technical English: short, active, one instruction per sentence |
 | issue templates | Goal / Acceptance criteria / Verification forms (that is what makes autonomy work) |
 | labels + pinned backlog | `P0`–`P3`, `needs-decision`, `ai-in-progress`, `ai-merged`, `rework`, `model:*`, … |
 | `close-merged-issues.yml` | closes `ai-merged` issues once their work is on the base branch |

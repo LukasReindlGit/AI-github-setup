@@ -1,64 +1,74 @@
 ---
 name: next
-description: Take the next issue from the backlog (or the given issue number) and work it end to end on a topic branch, merged into the integration branch. Never pushes.
+description: Take the next backlog issue (or the given issue number). Complete it on a topic branch and merge it into the integration branch. Never push.
 argument-hint: "[issue-number] [--batch sonnet|opus]"
 disable-model-invocation: true
 ---
 
 # /next: work one backlog issue
 
-One issue per run, then stop. The human pushes `{{INTEGRATION}}` and opens the PR; your job ends
-with a clean `--no-ff` merge into the local `{{INTEGRATION}}` and a comment on the issue.
-Git rules (enforced by `.claude/hooks/guard_git.py`): `docs/GIT_WORKFLOW.md`.
-Project settings (branches, check command, backlog number): `.claude/workflow.json`.
+Do one issue in each run, then stop. The human pushes `{{INTEGRATION}}` and opens the PR.
+Your work ends with a `--no-ff` merge into the local `{{INTEGRATION}}` and a comment on the issue.
+
+- Git rules (`.claude/hooks/guard_git.py` enforces them): `docs/GIT_WORKFLOW.md`.
+- Project settings (branches, check command, backlog number): `.claude/workflow.json`.
+- Writing rules for commits, comments and reports (ASD-STE100): `docs/ai/WRITING.md`.
 
 Arguments: `$ARGUMENTS`
-- `--batch <model>` means you were started unattended by `scripts/batch.py` on that model. Nobody
-  is watching: never wait for input, follow the escalation rules in step 4, and **always** finish
-  as described in step 6.
 
-Run git and gh commands **one per Bash call**, not chained with `&&`, `||`, loops or subshells.
-Single commands match the project's permission allowlist; compound ones may be denied in
+`--batch <model>` means that `scripts/batch.py` started you unattended on that model. No person
+watches the run. Never wait for input. Obey the escalation rules in step 4. **Always** finish as
+step 6 tells you.
+
+Run git and gh commands **one in each Bash call**. Do not chain them with `&&`, `||`, loops or
+subshells. The permission allowlist matches single commands. It can deny compound commands in
 unattended runs.
 
-Create and change files **only with the Edit and Write tools**, never with scripts run through Bash
+Create and change files **only with the Edit and Write tools**. Do not use Bash scripts for this
 (`python - <<EOF`, `sed -i`, `perl -i`, `cat > file <<EOF`). The auto-mode classifier can deny
-those, which ends an unattended run as `failed`. For a large change, make several smaller Edit
-calls. Formatters are fine.
+those scripts, and then an unattended run ends as `failed`. For a large change, make some smaller
+Edit calls. You can run formatters.
 
-**Skip rules.** An issue is ineligible if it is closed, assigned, labelled `needs-decision`,
-`on-hold`, `tracking` or `ai-merged`, or noted (in the backlog or the issue) as needing explicit
-human approval (see the hard rules in CLAUDE.md) or access you don't have (servers, production).
+**Skip rules.** Do not work on an issue if one of these conditions is true:
 
-**Rework.** A `rework` label means a human found the earlier AI result lacking and left a comment
-saying what to change. Rework issues come **before** everything in the backlog, and `ai-merged`
-does **not** make them ineligible (the other skip rules still apply). The task is the newest human
-comment(s) after the last AI result comment, read against the original acceptance criteria; don't
-redo what was already right. The rework is done when it's merged and the `rework` label is removed
-(step 5).
+- The issue is closed or assigned.
+- It has the label `needs-decision`, `on-hold`, `tracking` or `ai-merged`.
+- The backlog or the issue says that it needs human approval (see the hard rules in CLAUDE.md).
+- It needs access that you do not have (servers, production).
+
+**Rework.** The `rework` label means that a human rejected the earlier AI result. The human left a
+comment that says what to change.
+
+- Do rework issues **before** all backlog items.
+- The label `ai-merged` does **not** exclude a rework issue. The other skip rules still apply.
+- The task is the newest human comment or comments after the last AI result comment.
+- Compare these comments with the original acceptance criteria. Do not redo correct work.
+- The rework is complete when you merged it and removed the `rework` label (step 5).
 
 ## 1. Pick the issue
 
-**A. The arguments contain an issue number** (always true with `--batch`):
-work **exactly** that issue and never look at any other. Run
+**A. The arguments contain an issue number** (this is always true with `--batch`):
+work on **exactly** that issue. Never look at a different issue. Run
 `gh issue view <n> --json number,title,body,labels,assignees,state,comments`.
-- If the issue doesn't exist or is ineligible: finish with status `none` and say why. Never
-  substitute a different issue.
-- If it's labelled `ai-in-progress` and an unmerged branch exists
-  (`git branch --no-merged {{INTEGRATION}} --list '{{PREFIX}}<n>-*'`), you're resuming interrupted
-  work (usage limit, crash). Read `git log {{INTEGRATION}}..<branch>` and the comments. Branches
-  already merged into `{{INTEGRATION}}` are history (e.g. the work a `rework` sent back), not resume points.
+
+- If the issue does not exist or the skip rules exclude it, finish with status `none`. Give the
+  reason. Never use a different issue as a replacement.
+- The issue can have the label `ai-in-progress` and an unmerged branch
+  (`git branch --no-merged {{INTEGRATION}} --list '{{PREFIX}}<n>-*'`). Then you resume work that a
+  usage limit or a crash stopped. Read `git log {{INTEGRATION}}..<branch>` and the comments.
+- Do not resume a branch that is already merged into `{{INTEGRATION}}`. It is history, for example
+  the work that a `rework` sent back.
 
 **B. No issue number** (interactive):
-1. Resume first: an open issue labelled `ai-in-progress` with an unmerged `{{PREFIX}}<n>-*` branch.
-2. Then rework: `gh issue list --label rework --state open`, in backlog order (unlisted ones last),
-   first one that isn't ineligible.
-3. Otherwise read `gh issue view {{BACKLOG}}` and walk the unchecked items in **Now**, then
-   **Next**, top to bottom. Take the first one that isn't ineligible and isn't labelled
-   `ai-in-progress`.
-4. If nothing qualifies, report what you skipped and why, and finish with status `none`.
 
-Claim it (if not already claimed): `gh issue edit <n> --add-label ai-in-progress`.
+1. First, resume an open `ai-in-progress` issue that has an unmerged `{{PREFIX}}<n>-*` branch.
+2. Then do rework. Run `gh issue list --label rework --state open`. Use the backlog order, with
+   unlisted issues last. Take the first issue that the skip rules do not exclude.
+3. If there is none, run `gh issue view {{BACKLOG}}`. Read the unchecked items in **Now**, then in
+   **Next**, from top to bottom. Take the first item that is eligible and not `ai-in-progress`.
+4. If no issue qualifies, report each skipped issue and its reason. Finish with status `none`.
+
+If the issue is not claimed, claim it: `gh issue edit <n> --add-label ai-in-progress`.
 
 ## 2. Prepare
 
@@ -70,32 +80,34 @@ git merge origin/{{BASE}}                        # only if it's ahead; never reb
 git switch -c {{PREFIX}}<n>-<short-slug> {{INTEGRATION}}   # or switch to the existing unmerged {{PREFIX}}<n>-* branch
 ```
 
-If `{{INTEGRATION}}` doesn't exist yet: `git switch -c {{INTEGRATION}} {{BASE}}`.
-For a rework, start a fresh branch `{{PREFIX}}<n>-rework-<short-slug>` from `{{INTEGRATION}}`; the
-old branch is already merged.
+If `{{INTEGRATION}}` does not exist, run `git switch -c {{INTEGRATION}} {{BASE}}`.
 
-Uncommitted changes are only acceptable when you are resuming that same issue's branch. They are
-your own interrupted work, so review them and carry on. Any other dirty state: stop with status
+For a rework, start a new branch `{{PREFIX}}<n>-rework-<short-slug>` from `{{INTEGRATION}}`. The old
+branch is already merged.
+
+Uncommitted changes are permitted only when you resume the branch of the same issue. They are your
+own work, so examine them and continue. For all other uncommitted changes, stop with status
 `failed`.
 
-Read the issue body **and all comments**, since answers to earlier questions live there. Read
-CLAUDE.md's pointers (context, file map, hand-off notes) for whatever concerns this issue.
+Read the issue body **and all comments**. The answers to earlier questions are in the comments.
+Read the pointers in CLAUDE.md (context, file map, hand-off notes) that apply to this issue.
 
-**Blocked?** Stop when the issue is ambiguous in a way that changes behaviour, UX, data model or
-security, *not* when it's just big. Then:
+**Blocked?** Stop if the issue is ambiguous and the answer changes behaviour, UX, data model or
+security. A large issue is *not* a reason to stop. To stop:
+
 1. Post numbered questions with `gh issue comment <n> --body-file <file>`.
-2. Swap labels: `--remove-label ai-in-progress --add-label needs-decision`. Leave `rework` on, so
-   the issue comes back first once the decision is made.
-3. Commit any partial work on the topic branch, **don't** merge it.
+2. Change the labels: `--remove-label ai-in-progress --add-label needs-decision`. Keep `rework`.
+   Then the issue comes back first after the decision.
+3. Commit partial work on the topic branch. **Do not** merge it.
 4. Finish with status `blocked`.
 
 ## 3. Implement
 
-- Plan first when the change touches several files or the approach isn't obvious.
-- Smallest change that meets every acceptance criterion; follow existing patterns.
-- New logic gets tests, placed like the existing ones (see CLAUDE.md).
-- Commit in logical units, early and often, because an interrupted run resumes from your commits.
-  The commit that completes the issue says `Closes #<n>`.
+- If the change touches some files or the method is not obvious, make a plan first.
+- Make the smallest change that meets all acceptance criteria. Obey the existing patterns.
+- Write tests for new logic. Put them where the existing tests are (see CLAUDE.md).
+- Commit in logical units, early and often. An interrupted run resumes from your commits.
+- Write `Closes #<n>` in the commit that completes the issue.
 
 ## 4. Verify
 
@@ -103,31 +115,38 @@ security, *not* when it's just big. Then:
 {{CHECK}}                 # the CI mirror: lint, build, tests
 ```
 
-If the check takes longer than a foreground Bash call may last (10 minutes), run it into a log
-file with `run_in_background: true` and poll the log in foreground calls; piping a long run
-through `tail` loses the result:
+A foreground Bash call can last 10 minutes at most. If the check takes longer, run it with
+`run_in_background: true` and write the output to a log file. Then read the log in foreground
+calls. Do not pipe a long run through `tail`, because you lose the result.
 
 ```bash
 {{CHECK}} > .batch/check-<n>.log 2>&1; echo "check exit=$?" >> .batch/check-<n>.log   # run_in_background
 timeout 570 bash -c 'until grep -q "^check exit=" .batch/check-<n>.log; do sleep 15; done'; tail -30 .batch/check-<n>.log
 ```
 
-Every failure that doesn't also happen on `{{INTEGRATION}}` is yours to fix. When in doubt, run the
-same check on `{{INTEGRATION}}` and compare. Never weaken or delete a test to get green.
+Correct each failure that does not also occur on `{{INTEGRATION}}`. If you are not sure, run the
+same check on `{{INTEGRATION}}` and compare. Never weaken or delete a test to get a pass.
 
-**Escalation (batch mode).** If your failures are still there after three fix-and-rerun rounds:
-- On **sonnet**: commit the work in progress (`wip(#<n>): …`), comment on the issue with what fails
-  and what you tried, swap labels `--remove-label model:sonnet --add-label model:opus` (keep
-  `ai-in-progress`), then finish with status `escalated`. An Opus run will resume from your branch.
-- On **opus**: commit the work in progress, post numbered questions or findings on the issue, swap
-  `ai-in-progress` for `needs-decision`, then finish with status `blocked`.
+**Escalation (batch mode).** Do this if your failures remain after three fix-and-rerun cycles.
 
-Once green, get a fresh-context review: use a subagent (model: sonnet) to review
-`git diff {{INTEGRATION}}...HEAD` against the issue's acceptance criteria. Ask it for correctness
-bugs and unmet criteria only, not style. Run it in the **foreground** and wait for its report
-before integrating or writing your final message: a background subagent that hands back after your
-final result leaves the batch runner without a structured status. Fix what's real and re-run the
-check.
+- On **sonnet**:
+  1. Commit the work in progress (`wip(#<n>): …`).
+  2. Comment on the issue: what fails and what you tried.
+  3. Change the labels: `--remove-label model:sonnet --add-label model:opus`. Keep `ai-in-progress`.
+  4. Finish with status `escalated`. An Opus run resumes from your branch.
+- On **opus**:
+  1. Commit the work in progress.
+  2. Post numbered questions or findings on the issue.
+  3. Replace `ai-in-progress` with `needs-decision`.
+  4. Finish with status `blocked`.
+
+When the check passes, get a review with a fresh context. Use a subagent (model: sonnet). It
+reviews `git diff {{INTEGRATION}}...HEAD` against the acceptance criteria of the issue. Ask it only
+for correctness bugs and unmet criteria, not for style.
+
+Run the subagent in the **foreground**. Wait for its report before you integrate or write your
+final message. If a background subagent reports after your final result, the batch runner gets no
+structured status. Correct the real findings and run the check again.
 
 ## 5. Integrate
 
@@ -138,20 +157,27 @@ gh issue edit <n> --remove-label ai-in-progress --add-label ai-merged
 gh issue edit <n> --remove-label rework             # rework only, and only once it's merged
 ```
 
-Comment on the issue (for a rework: answer each point of the rework comment): what changed
-(files/behaviour), how it was verified (check result), anything left open, and follow-ups filed as
-new issues.
+Comment on the issue. For a rework, answer each point of the rework comment. Include:
+
+- what changed (files and behaviour);
+- how you verified it (check result);
+- what is still open;
+- the follow-up work, which you must file as new issues.
 
 ## 6. Finish
 
-Before your final message, whatever the status: be on `{{INTEGRATION}}` with a clean working tree
-(`git status --porcelain` empty). Unfinished work lives committed on its `{{PREFIX}}<n>-*` branch.
-If a run can't get there (e.g. a denied command), the batch runner commits the leftovers as
-`wip(#<n>): …` on the issue branch and the next run resumes them.
+Do this before your final message, for all status values:
 
-Final message, short:
+- Be on `{{INTEGRATION}}` with a clean working tree (`git status --porcelain` is empty).
+- Keep unfinished work committed on its `{{PREFIX}}<n>-*` branch.
+
+If a denied command or a similar problem prevents this, the batch runner commits the remaining
+changes as `wip(#<n>): …` on the issue branch. The next run resumes them.
+
+Write a short final message:
+
 - status: `merged` | `blocked` | `escalated` | `none` | `failed`
 - issue, branch, merge commit
-- verification evidence (test counts, lint clean)
+- verification evidence (test counts, lint result)
 - in interactive mode: `git push -u origin {{INTEGRATION}}`
-- open questions or follow-up issues, if any
+- open questions or follow-up issues, if there are any
